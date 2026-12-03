@@ -7,6 +7,10 @@ if not AS:IsAddonLODorEnabled("ChatBar") then return end
 local _G = _G
 local abs = math.abs
 
+local ConstantVelocityModifier = 1.25
+local ConstantJerk = 3 * ConstantVelocityModifier
+local ConstantSnapLimit = 2
+
 -- ChatBar 3.1
 
 S:AddCallbackForAddon("ChatBar", "ChatBar", function()
@@ -44,10 +48,14 @@ S:AddCallbackForAddon("ChatBar", "ChatBar", function()
 		flash:SetTexture(1, 1, 1, 0.5)
 
 		highlight:SetBlendMode("MOD")
-		flash:SetTexture("MOD")
 	end
 
 	ChatBarFrame:SetScript("OnUpdate", function(self, elapsed)
+		if self.applyStickies then
+			self.applyStickies = nil
+			ChatBar_ApplyStickies()
+		end
+
 		if self.slidingEnabled and self.isSliding and self.velocity and self.endsize then
 			local currSize = ChatBar_GetSize()
 
