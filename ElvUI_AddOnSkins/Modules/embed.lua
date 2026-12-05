@@ -197,9 +197,10 @@ function EMB:WindowResize()
 	local SPACING = E.Border + E.Spacing
 	local chatPanel = db.rightChatPanel and RightChatPanel or LeftChatPanel
 	local chatTab = db.rightChatPanel and RightChatTab or LeftChatTab
-	local chatData = db.rightChatPanel and RightChatDataPanel or LeftChatToggleButton
-	local topRight = chatData == RightChatDataPanel and (self:DataPanelEnabled(true) and "TOPLEFT" or "BOTTOMLEFT") or chatData == LeftChatToggleButton and (self:DataPanelEnabled() and "TOPLEFT" or "BOTTOMLEFT")
-	local yOffset = (chatData == RightChatDataPanel and self:DataPanelEnabled(true) and SPACING) or (chatData == LeftChatToggleButton and self:DataPanelEnabled() and SPACING) or 0
+	local dataBelowChat = self:DataPanelEnabled(db.rightChatPanel) and E.db.chat[db.rightChatPanel and "RightChatDataPanelAnchor" or "LeftChatDataPanelAnchor"] ~= "ABOVE_CHAT"
+	local chatData = dataBelowChat and (db.rightChatPanel and RightChatDataPanel or LeftChatToggleButton) or chatPanel
+	local topRight = dataBelowChat and "TOPLEFT" or "BOTTOMLEFT"
+	local yOffset = SPACING
 	local xOffset = (E.db.chat.panelBackdrop == "RIGHT" and db.rightChatPanel and 0) or (E.db.chat.panelBackdrop == "LEFT" and not db.rightChatPanel and 0) or (E.db.chat.panelBackdrop == "SHOWBOTH" and 0) or E.Border*3 - E.Spacing
 	local isDouble = db.embedType == "DOUBLE"
 
@@ -514,7 +515,6 @@ if AS:IsAddonLODorEnabled("Details") then
 		window.baseframe:SetParent(relativeFrame)
 		window.baseframe:SetFrameStrata(relativeFrame:GetFrameStrata())
 		window.baseframe:SetFrameLevel(relativeFrame:GetFrameLevel())
-		ofsx = ofsx - 1
 		if window.show_statusbar then
 			height = height - 13
 		end
@@ -573,7 +573,7 @@ if AS:IsAddonLODorEnabled("Details") then
 			if db.embedType == "DOUBLE" then
 				parent = db.rightWindow == "Details" and self.rightFrame or self.leftFrame
 			end
-			EmbedWindow(self.DetailsInstances[1], parent:GetWidth() - (E.Border*2), parent:GetHeight(), "TOPLEFT", parent, "TOPLEFT", 2, 0)
+			EmbedWindow(self.DetailsInstances[1], parent:GetWidth() - (E.Border*2), parent:GetHeight(), "TOPLEFT", parent, "TOPLEFT", E.Border, 0)
 
 			if self.DetailsInstances[2] then
 				self.DetailsInstances[2]._ElvUIEmbed = nil
