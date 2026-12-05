@@ -48,6 +48,7 @@ S:AddCallbackForAddon("ChatBar", "ChatBar", function()
 		flash:SetTexture(1, 1, 1, 0.5)
 
 		highlight:SetBlendMode("MOD")
+		flash:SetBlendMode("MOD")
 	end
 
 	ChatBarFrame:SetScript("OnUpdate", function(self, elapsed)
