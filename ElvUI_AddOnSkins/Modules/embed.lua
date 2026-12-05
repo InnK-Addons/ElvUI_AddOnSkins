@@ -482,16 +482,32 @@ if AS:IsAddonLODorEnabled("Details") then
 		end
 	end
 
+	hooksecurefunc(Details, "ChangeSkin", function(instance)
+		if instance._ElvUIEmbed and EMB.embedCreated and not EMB.detailsSkinUpdate and EMB:CheckEmbed("Details") then
+			EMB.detailsSkinUpdate = true
+			EMB:EmbedDetails()
+			EMB.detailsSkinUpdate = nil
+		end
+	end)
+
+	local headerHeight = {
+		["Minimalistic"] = 17,
+		["New Gray"] = 17,
+		["Safe Skin Legion Beta"] = 17,
+		["Serenity"] = 15,
+	}
+
 	local function EmbedWindow(window, width, height, point, relativeFrame, relativePoint, ofsx, ofsy)
 		if not window then return end
 		if not window:IsEnabled() then
 			window:EnableInstance()
 		end
 		window._ElvUIEmbed = true
-		if window.bars_grow_direction == 2 then
-			ofsy = -2
+		local header = headerHeight[window.skin] or 20
+		if window.toolbar_side == 2 then
+			ofsy = 0
 		else
-			ofsy = -20
+			ofsy = -header
 		end
 		window:UngroupInstance()
 		window.baseframe:ClearAllPoints()
@@ -502,7 +518,7 @@ if AS:IsAddonLODorEnabled("Details") then
 		if window.show_statusbar then
 			height = height - 13
 		end
-		window:SetSize(width, height - 20)
+		window:SetSize(width, height - header)
 		window.baseframe:SetPoint(point, relativeFrame, relativePoint, ofsx, ofsy)
 		window:SaveMainWindowPosition()
 		window:RestoreMainWindowPosition()
