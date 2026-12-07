@@ -2,7 +2,7 @@ local E, L, V, P, G = unpack(ElvUI)
 local S = E:GetModule("Skins")
 local AS = E:GetModule("AddOnSkins")
 
-if not AS:IsAddonLODorEnabled("Overachiever_Tabs") then return end
+if not AS:IsAddonLODorEnabled("Overachiever") then return end
 
 local _G = _G
 local ipairs = ipairs
@@ -10,6 +10,27 @@ local hooksecurefunc = hooksecurefunc
 
 -- Overachiever 0.56
 -- https://www.curseforge.com/wow/addons/overachiever/files/443622
+
+local function ClearBackdrops(frame)
+	for _, child in ipairs({frame:GetChildren()}) do
+		if child.backdrop then
+			child.backdrop:SetBackdropColor(0, 0, 0, 0)
+		end
+		ClearBackdrops(child)
+	end
+end
+
+S:AddCallbackForAddon("Overachiever", "Overachiever_Options", function()
+	if not E.private.addOnSkins.Overachiever then return end
+
+	hooksecurefunc("InterfaceOptionsList_DisplayPanel", function(panel)
+		local scrollFrame = panel and panel.TjOpt_scrollframe
+		if scrollFrame then
+			S:HandleScrollBar(_G[scrollFrame:GetName().."ScrollBar"])
+			ClearBackdrops(scrollFrame:GetScrollChild())
+		end
+	end)
+end)
 
 S:AddCallbackForAddon("Overachiever_Tabs", "Overachiever", function()
 	if not E.private.addOnSkins.Overachiever then return end

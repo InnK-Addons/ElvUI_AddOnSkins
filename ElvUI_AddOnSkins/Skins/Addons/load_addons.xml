@@ -11,6 +11,8 @@
 	<Script file="postal.lua"/>
 	<Script file="questPointer.lua"/>
 	<Script file="clique.lua"/>
+	<Script file="mikScrollingBattleText.lua"/>
+	<Script file="diminishingReturns.lua"/>
 	<Script file="floAspectBar.lua"/>
 	<Script file="floTotemBar.lua"/>
 	<Script file="spy.lua"/>
@@ -26,6 +28,7 @@
 	<Script file="allStats.lua"/>
 	<Script file="blackList.lua"/>
 	<Script file="gnomishVendorShrinker.lua"/>
+	<Script file="sellJunk.lua"/>
 	<Script file="aCP.lua"/>
 	<Script file="everyQuest.lua"/>
 	<Script file="_NPCScan.lua"/>
@@ -62,6 +65,9 @@
 	<Script file="EPGP_Auction.lua"/>
 	<Script file="epgp_lootmaster.lua"/>
 	<Script file="raidRoll.lua"/>
+	<Script file="att.lua"/>
+	<Script file="bigAuras.lua"/>
+	<Script file="badBoy.lua"/>
 	<Script file="raidCooldowns.lua"/>
 	<Script file="eventAlert.lua"/>
 	<Script file="WIM.lua"/>
@@ -77,6 +83,7 @@
 	<Script file="factionizer.lua"/>
 	<Script file="powerAuras.lua"/>
 	<Script file="quartz.lua"/>
+	<Script file="capping.lua"/>
 	<Script file="tipTac.lua"/>
 	<Script file="swatter.lua"/>
 	<Script file="beanCounter.lua"/>
@@ -89,6 +96,7 @@
 	<Script file="_NPCScanOverlay.lua"/>
 	<Script file="Examiner.lua"/>
 	<Script file="Mapster.lua"/>
+	<Script file="tomTom.lua"/>
 	<Script file="ArkInventory.lua"/>
 	<Script file="QuestGuru.lua"/>
 	<Script file="QuestGuruTracker.lua"/>

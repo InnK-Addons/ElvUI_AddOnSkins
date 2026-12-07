@@ -4,8 +4,68 @@ local AS = E:GetModule("AddOnSkins")
 
 if not AS:IsAddonLODorEnabled("FishingBuddy") then return end
 
--- FishingBuddy 0.9.8 p1
--- https://www.curseforge.com/wow/addons/fishingbuddy/files/442409
+local _G = _G
+local ipairs, select, unpack = ipairs, select, unpack
+local find = string.find
+
+local skinned = {}
+
+local function SkinOptionTab(tab)
+	tab:GetRegions():SetAlpha(0)
+	tab:SetTemplate()
+	tab:StyleButton(nil, true)
+
+	local normal = tab:GetNormalTexture()
+	if normal then
+		normal:SetInside()
+		normal:SetTexCoord(unpack(E.TexCoords))
+	end
+end
+
+local SkinOptions
+
+local function SkinWidget(widget)
+	if skinned[widget] then return end
+
+	local objType = widget:GetObjectType()
+	local name = widget:GetName()
+
+	if objType == "CheckButton" then
+		if name and find(name, "^FishingBuddyOptionTab") then
+			SkinOptionTab(widget)
+			widget:HookScript("OnClick", SkinOptions)
+		else
+			S:HandleCheckBox(widget)
+		end
+	elseif objType == "Slider" then
+		S:HandleSliderFrame(widget)
+	elseif objType == "Frame" then
+		if name and _G[name.."Button"] and _G[name.."Middle"] then
+			S:HandleDropDownBox(widget, widget:GetWidth())
+		else
+			for _, child in ipairs({widget:GetChildren()}) do
+				SkinWidget(child)
+			end
+			return
+		end
+	else
+		return
+	end
+
+	skinned[widget] = true
+end
+
+SkinOptions = function()
+	for _, child in ipairs({FishingOptionsFrame:GetChildren()}) do
+		SkinWidget(child)
+
+		local name = child:GetName()
+		if name and find(name, "^FishingBuddyOptionTab") and select(2, child:GetPoint()) == FishingOptionsFrame then
+			child:ClearAllPoints()
+			child:Point("TOPLEFT", FishingOptionsFrame, "TOPRIGHT", -30, -65)
+		end
+	end
+end
 
 S:AddCallbackForAddon("FishingBuddy", "FishingBuddy", function()
 	if not E.private.addOnSkins.FishingBuddy then return end
@@ -26,91 +86,41 @@ S:AddCallbackForAddon("FishingBuddy", "FishingBuddy", function()
 	FishingLocsScrollFrame:StripTextures()
 	S:HandleScrollBar(FishingLocsScrollFrameScrollBar)
 
-	if FishingBuddyFrameTab1 then
-		S:HandleTab(FishingBuddyFrameTab1)
-		FishingBuddyFrameTab1:Point("CENTER", FishingBuddyFrame, "BOTTOMLEFT", 54, 62)
-		FishingBuddyFrameTab1.ClearAllPoints = E.noop
-		FishingBuddyFrameTab1.SetPoint = E.noop
-	end
-	if FishingBuddyFrameTab2 then
-		S:HandleTab(FishingBuddyFrameTab2)
-		FishingBuddyFrameTab2:Point("LEFT", FishingBuddyFrameTab1, "RIGHT", -15, 0)
-		FishingBuddyFrameTab2.ClearAllPoints = E.noop
-		FishingBuddyFrameTab2.SetPoint = E.noop
+	for i = 1, 2 do
+		local tab = _G["FishingBuddyFrameTab"..i]
+		if tab then
+			S:HandleTab(tab)
+			if i == 1 then
+				tab:Point("CENTER", FishingBuddyFrame, "BOTTOMLEFT", 54, 62)
+			else
+				tab:Point("LEFT", FishingBuddyFrameTab1, "RIGHT", -15, 0)
+			end
+			tab.ClearAllPoints = E.noop
+			tab.SetPoint = E.noop
+		end
 	end
 
 	S:HandleButton(FishingLocationsSwitchButton)
-
-	S:HandleSliderFrame(FishingBuddyOption_MinimapRadSlider)
-	S:HandleSliderFrame(FishingBuddyOption_MinimapPosSlider)
-
-	S:HandleDropDownBox(FishingBuddyOption_OutfitMenu, 210)
-
 	S:HandleCheckBox(FishingBuddyOptionSLZ)
 
-	if FishingBuddyOption_EasyCastKeys then
-		S:HandleDropDownBox(FishingBuddyOption_EasyCastKeys, 140)
-	else
-		S:SecureHook(FishingBuddy, "Initialize", function()
-			S:HandleDropDownBox(FishingBuddyOption_EasyCastKeys, 140)
-			S:Unhook(FishingBuddy, "Initialize")
-		end)
-	end
+	S:HandleCollapseExpandButton(FishingLocationsCollapseAllButton)
+	for i = 1, 21 do
+		local button = _G["FishingLocations"..i]
+		if button then
+			S:HandleCollapseExpandButton(button)
 
-	local function SkinCheckBoxes()
-		local checkBox
-		for i = 1, 12 do
-			checkBox = _G["FishingBuddyOption"..i]
-			if checkBox and not checkBox.isSkinned then
-				S:HandleCheckBox(checkBox)
-				checkBox.isSkinned = true
+			local icon = _G["FishingLocations"..i.."Icon"]
+			local texture = _G["FishingLocations"..i.."IconTexture"]
+			if icon and texture then
+				texture:SetTexCoord(unpack(E.TexCoords))
+				texture:SetInside(icon)
+				icon:SetTemplate()
 			end
 		end
 	end
 
-	S:HookScript(FishingOptionsFrame, "OnShow", function()
-		E:Delay(0.01, SkinCheckBoxes)
-		S:Unhook(FishingOptionsFrame, "OnShow")
-	end)
-
-	local optionTabs = {
-		"FishingBuddyOptionTab1",
-		"FishingBuddyOptionTab2",
-		"FishingBuddyOptionTab3"
-	}
-	if FishingBuddyOptionTab1 then
-		FishingBuddyOptionTab1:Point("TOPLEFT", FishingOptionsFrame, "TOPRIGHT", -33, -65)
-		FishingBuddyOptionTab1.ClearAllPoints = E.noop
-		FishingBuddyOptionTab1.SetPoint = E.noop
-	end
-	for _, frame in ipairs(optionTabs) do
-		frame = _G[frame]
-		if frame then
-			frame:SetTemplate("Default")
-			frame:StyleButton()
-			frame:DisableDrawLayer("BACKGROUND")
-			frame:GetNormalTexture():SetInside(frame.backdrop)
-			frame:GetNormalTexture():SetTexCoord(unpack(E.TexCoords))
-
-			frame:HookScript("OnClick", function(self)
-				if not self.isSkinned then
-					SkinCheckBoxes()
-					self.isSkinned = true
-				end
-			end)
-		end
-	end
-
-	for i = 0, 21 do
-		if i == 0 then
-			S:HandleCollapseExpandButton(FishingLocationsCollapseAllButton)
-		else
-			local button = _G["FishingLocations"..i]
-			if button then
-				S:HandleCollapseExpandButton(button)
-			end
-		end
-	end
+	SkinOptions()
+	FishingOptionsFrame:HookScript("OnShow", SkinOptions)
 
 	FishingWatchDrag:SetClampedToScreen(true)
 	FishingWatchDrag:SetClampRectInsets(0, 0, 23, 0)
@@ -119,4 +129,8 @@ S:AddCallbackForAddon("FishingBuddy", "FishingBuddy", function()
 	FishingWatchTab.backdrop:Point("TOPLEFT", 4, -11)
 	FishingWatchTab.backdrop:Point("BOTTOMRIGHT", -2, 0)
 	FishingWatchTab:DisableDrawLayer("BACKGROUND")
+
+	if FishingExtravaganzaFrame then
+		FishingExtravaganzaFrame:SetTemplate("Transparent")
+	end
 end)

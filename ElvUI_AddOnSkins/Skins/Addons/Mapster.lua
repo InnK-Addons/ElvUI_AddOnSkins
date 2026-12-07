@@ -59,9 +59,9 @@ S:AddCallbackForAddon("Mapster", "Mapster", function()
 		WorldMapQuestHighlightBar:SetTexture(E.Media.Textures.Highlight)
 		WorldMapQuestHighlightBar:SetAlpha(0.35)
 
-		S:HandleScrollBar(WorldMapQuestScrollFrameScrollBar)
-		S:HandleScrollBar(WorldMapQuestDetailScrollFrameScrollBar)
-		S:HandleScrollBar(WorldMapQuestRewardScrollFrameScrollBar)
+		S:HandleSirusScrollBar(WorldMapQuestScrollFrameScrollBar)
+		S:HandleSirusScrollBar(WorldMapQuestDetailScrollFrameScrollBar)
+		S:HandleSirusScrollBar(WorldMapQuestRewardScrollFrameScrollBar)
 
 		S:HandleCloseButton(WorldMapFrameCloseButton)
 
@@ -111,63 +111,89 @@ S:AddCallbackForAddon("Mapster", "Mapster", function()
 		WorldMapDetailFrame.backdrop:Show()
 	end
 
-	S:SecureHook(Mapster, "SizeDown", sizeDown)
-	S:SecureHook(Mapster, "SizeUp", sizeUp)
-
-	if WorldMapFrame.sizedDown or WORLDMAP_SETTINGS and WORLDMAP_SETTINGS.size == WORLDMAP_WINDOWED_SIZE then
-		sizeDown()
-	else
-		sizeUp()
+	local function updateBorderVisibility(self)
+		if self.bordersVisible == false then
+			WorldMapFrame.backdrop:Hide()
+		else
+			WorldMapFrame.backdrop:Show()
+		end
 	end
 
-	S:SecureHook(Mapster, "UpdateBorderVisibility", function(self)
-		if self.bordersVisible then
-			WorldMapFrame.backdrop:Show()
+	S:SecureHook(Mapster, "SizeDown", sizeDown)
+	S:SecureHook(Mapster, "SizeUp", sizeUp)
+	S:SecureHook(Mapster, "UpdateBorderVisibility", updateBorderVisibility)
+
+	local function skinEnabled()
+		if Mapster.miniMap or WORLDMAP_SETTINGS and WORLDMAP_SETTINGS.size == WORLDMAP_WINDOWED_SIZE then
+			sizeDown()
 		else
-			WorldMapFrame.backdrop:Hide()
+			sizeUp()
 		end
-	end)
+		updateBorderVisibility(Mapster)
 
-	MapsterOptionsButton:Point("TOPRIGHT", WorldMapPositioningGuide, "TOPRIGHT", -50, -3)
-	MapsterOptionsButton.SetPoint = E.noop
+		MapsterOptionsButton:Point("TOPRIGHT", WorldMapPositioningGuide, "TOPRIGHT", -50, -3)
+		MapsterOptionsButton.SetPoint = E.noop
 
-	MapsterQuestObjectivesDropDown:Point("BOTTOMRIGHT", WorldMapPositioningGuide, "BOTTOMRIGHT", -7, -4)
+		MapsterQuestObjectivesDropDown:Point("BOTTOMRIGHT", WorldMapPositioningGuide, "BOTTOMRIGHT", -7, -4)
 
-	S:HandleButton(MapsterOptionsButton)
-	S:HandleDropDownBox(MapsterQuestObjectivesDropDown)
+		S:HandleButton(MapsterOptionsButton)
+		S:HandleDropDownBox(MapsterQuestObjectivesDropDown)
 
-	do -- Scaler
-		local Scale = Mapster:GetModule("Scale", true)
-		local scaler = WorldMapPositioningGuide:GetRegions()
-
-		local function updateScalerPoint(mini)
-			if mini then
-				scaler:Point("BOTTOMRIGHT", -25, -8)
-			elseif Mapster.bordersVisible then
-				scaler:Point("BOTTOMRIGHT", -1, 3)
+		local Coords = Mapster:GetModule("Coords", true)
+		if Coords and E.private.worldmap.enable and E.global.general.WorldMapCoordinates.enable then
+			local function hideCoords()
+				if Mapster_CoordsFrame then
+					Mapster_CoordsFrame:SetScript("OnUpdate", nil)
+					Mapster_CoordsFrame:Hide()
+				end
 			end
+			S:SecureHook(Coords, "OnEnable", hideCoords)
+			S:SecureHook(Coords, "BorderVisibilityChanged", hideCoords)
+			hideCoords()
 		end
 
-		if scaler then
-			scaler:Size(14)
-			updateScalerPoint(Mapster.miniMap)
-		else
+		do -- Scaler
+			local Scale = Mapster:GetModule("Scale", true)
+			local scaler = WorldMapPositioningGuide:GetRegions()
+
+			local function updateScalerPoint(mini)
+				if mini then
+					scaler:Point("BOTTOMRIGHT", -25, -8)
+				elseif Mapster.bordersVisible then
+					scaler:Point("BOTTOMRIGHT", -1, 3)
+				end
+			end
+
+			if scaler then
+				scaler:Size(14)
+				updateScalerPoint(Mapster.miniMap)
+			else
+				if Scale then
+					S:SecureHook(Scale, "OnEnable", function(self)
+						scaler = WorldMapPositioningGuide:GetRegions()
+						scaler:Size(14)
+						updateScalerPoint(Mapster.miniMap)
+
+						S:Unhook(self, "OnEnable")
+					end)
+				end
+			end
+
 			if Scale then
-				S:SecureHook(Scale, "OnEnable", function(self)
-					scaler = WorldMapPositioningGuide:GetRegions()
-					scaler:Size(14)
-					updateScalerPoint(Mapster.miniMap)
-
-					S:Unhook(self, "OnEnable")
-				end)
+				function Scale:UpdateMapsize(mini)
+					if not scaler then return end
+					updateScalerPoint(mini)
+				end
 			end
 		end
+	end
 
-		if Scale then
-			function Scale:UpdateMapsize(mini)
-				if not scaler then return end
-				updateScalerPoint(mini)
-			end
-		end
+	if Mapster.optionsButton then
+		skinEnabled()
+	else
+		S:SecureHook(Mapster, "OnEnable", function(self)
+			S:Unhook(self, "OnEnable")
+			skinEnabled()
+		end)
 	end
 end)

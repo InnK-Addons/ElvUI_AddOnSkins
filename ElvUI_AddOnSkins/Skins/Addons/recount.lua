@@ -4,8 +4,10 @@ local AS = E:GetModule("AddOnSkins")
 
 if not AS:IsAddonLODorEnabled("Recount") then return end
 
-
 local _G = _G
+local ipairs, unpack = ipairs, unpack
+
+local hooksecurefunc = hooksecurefunc
 
 -- Recount 4.0.1
 -- https://www.wowace.com/projects/recount/files/458517
@@ -13,21 +15,120 @@ local _G = _G
 S:AddCallbackForAddon("Recount", "Recount", function()
 	if not E.private.addOnSkins.Recount then return end
 
+	local Recount = _G.Recount
+	local Colors = Recount.Colors
+	local skinned = {}
+
+	local function desaturate(button)
+		if not button then return end
+
+		local normal, pushed, highlight = button:GetNormalTexture(), button:GetPushedTexture(), button:GetHighlightTexture()
+		if normal then normal:SetDesaturated(true) end
+		if pushed then pushed:SetDesaturated(true) end
+		if highlight then highlight:SetDesaturated(true) end
+	end
+
+	local function skinCheckBox(check)
+		S:HandleCheckBox(check)
+
+		if check.backdrop and check:GetWidth() < 24 then
+			check.backdrop:SetInside(check, 2, 2)
+		end
+	end
+
+	local function skinScrollBar(scrollFrame)
+		local bar = _G[scrollFrame:GetName().."ScrollBar"]
+		if bar and not bar.backdrop then
+			S:HandleScrollBar(bar)
+		end
+	end
+
+	local function skinChildren(frame)
+		for _, child in ipairs({frame:GetChildren()}) do
+			if not skinned[child] then
+				local objectType = child:GetObjectType()
+
+				if objectType == "CheckButton" then
+					skinned[child] = true
+					skinCheckBox(child)
+				elseif objectType == "Button" and child.Left and child.Middle and child.Right then
+					skinned[child] = true
+					S:HandleButton(child, true)
+				elseif objectType == "Slider" and not child:GetParent():IsObjectType("ScrollFrame") then
+					skinned[child] = true
+					S:HandleSliderFrame(child)
+				elseif objectType == "EditBox" then
+					skinned[child] = true
+					S:HandleEditBox(child)
+				elseif objectType == "ScrollFrame" and child:GetName() then
+					skinned[child] = true
+					skinScrollBar(child)
+				else
+					skinChildren(child)
+				end
+			end
+		end
+	end
+
+	local function skinLines(frame)
+		if not (frame and frame.GraphLib_Lines_Used) then return end
+
+		for _, line in ipairs(frame.GraphLib_Lines_Used) do
+			Colors:UnregisterItem(line)
+			line:SetVertexColor(unpack(E.media.bordercolor))
+		end
+	end
+
+	local function skinGrips(frame)
+		if frame.DragBottomLeft then
+			frame.DragBottomLeft:SetNormalTexture(nil)
+			frame.DragBottomLeft:GetHighlightTexture():SetDesaturated(true)
+		end
+		if frame.DragBottomRight then
+			frame.DragBottomRight:SetNormalTexture(nil)
+			frame.DragBottomRight:GetHighlightTexture():SetDesaturated(true)
+		end
+	end
+
+	local function skinCloseButton(frame, x, y)
+		S:HandleCloseButton(frame.CloseButton)
+		frame.CloseButton:SetHitRectInsets(0, 0, 0, 0)
+		frame.CloseButton:ClearAllPoints()
+		frame.CloseButton:Point("TOPRIGHT", frame, "TOPRIGHT", x, y)
+	end
+
 	local function skinFrame(frame)
 		frame:SetTemplate("Transparent")
+		Colors:UnregisterItem(frame)
 
 		frame.Title:ClearAllPoints()
-		frame.Title:Point("TOP", frame, "TOP", 0, -5)
-		frame.Title:FontTemplate()
-		frame.Title:SetTextColor(1, 0.82, 0, 1)
+		frame.Title:Point("TOPLEFT", frame, "TOPLEFT", 6, -6)
 
-		S:HandleCloseButton(frame.CloseButton)
-		frame.CloseButton:ClearAllPoints()
-		frame.CloseButton:Point("TOPRIGHT", frame, "TOPRIGHT", -2, -2)
+		skinCloseButton(frame, -2, -2)
+		skinGrips(frame)
+		skinChildren(frame)
+	end
+
+	local function tabSelected(texture, r, g)
+		texture.tab.selectedTex:SetShown(g > r)
+	end
+
+	local function skinTab(tab)
+		tab:SetTemplate("Default", true)
+
+		tab.selectedTex = tab:CreateTexture()
+		S:HandleSelectedTexture(tab.selectedTex)
+
+		local background = tab.Background
+		background:SetAlpha(0)
+		background.tab = tab
+		hooksecurefunc(background, "SetVertexColor", tabSelected)
+		tabSelected(background, background:GetVertexColor())
 	end
 
 	local function skinMainFrame(frame)
 		frame:SetBackdrop(nil)
+		Colors:UnregisterItem(frame)
 
 		local backdrop = CreateFrame("Frame", nil, frame)
 		backdrop:SetFrameLevel(frame:GetFrameLevel() - 1)
@@ -47,101 +148,119 @@ S:AddCallbackForAddon("Recount", "Recount", function()
 		frame.Title:Point("LEFT", header, 6, 0)
 
 		S:HandleCloseButton(frame.CloseButton)
+		frame.CloseButton:SetHitRectInsets(0, 0, 0, 0)
 		frame.CloseButton:ClearAllPoints()
 		frame.CloseButton:Point("RIGHT", header, -6, 0)
 		frame.CloseButton.Texture:Size(10)
 
-		frame.RightButton:Size(18)
-		frame.LeftButton:Size(18)
 		S:HandleNextPrevButton(frame.RightButton, "right", nil, true)
 		S:HandleNextPrevButton(frame.LeftButton, "left", nil, true)
+		frame.RightButton:Size(16)
+		frame.LeftButton:Size(16)
+
+		for _, button in ipairs({frame.ResetButton, frame.FileButton, frame.ConfigButton, frame.ReportButton}) do
+			desaturate(button)
+		end
 
 		Recount:SetupMainWindowButtons()
 
-		frame.DragBottomLeft:SetNormalTexture(nil)
-		frame.DragBottomRight:SetNormalTexture(nil)
+		skinGrips(frame)
+		S:HandleScrollBar(Recount_MainWindow_ScrollBarScrollBar)
 	end
 
-	hooksecurefunc(Recount, "AddWindow", function(self, window)
-		if window:GetName() == "Recount_ReportWindow" then
-			if Recount_ReportWindow.isSkinned then return end
+	local function skinDetailFrame(frame)
+		skinFrame(frame)
 
-			skinFrame(Recount_ReportWindow)
+		S:HandleNextPrevButton(frame.RightButton, "right", nil, true)
+		S:HandleNextPrevButton(frame.LeftButton, "left", nil, true)
+		frame.RightButton:Size(16)
+		frame.LeftButton:Size(16)
+		frame.RightButton:ClearAllPoints()
+		frame.RightButton:Point("RIGHT", frame.CloseButton, "LEFT", -2, 0)
+		frame.LeftButton:ClearAllPoints()
+		frame.LeftButton:Point("RIGHT", frame.RightButton, "LEFT", -1, 0)
 
-			Recount_ReportWindow.slider:Point("TOP", Recount_ReportWindow, 0, -45)
-			Recount_ReportWindow.ReportTitle:Point("TOPLEFT", Recount_ReportWindow, 10, -75)
-			Recount_ReportWindow.WhisperText:Point("BOTTOMLEFT", Recount_ReportWindow, 10, 37)
+		desaturate(frame.ReportButton)
+		desaturate(frame.SummaryButton)
 
-			Recount_ReportWindow.ReportTitle:FontTemplate()
-			Recount_ReportWindow.WhisperText:FontTemplate()
+		skinLines(frame.PieMode)
+		skinLines(frame.DeathMode)
+		skinLines(frame.SummaryMode)
+	end
 
-			Recount_ReportWindow.Whisper:StripTextures(true)
-			Recount_ReportWindow.Whisper:Height(16)
+	local function skinGraphFrame(frame)
+		skinFrame(frame)
 
-			S:HandleSliderFrame(Recount_ReportWindow.slider)
-			S:HandleEditBox(Recount_ReportWindow.Whisper)
-			S:HandleButton(Recount_ReportWindow.ReportButton)
+		desaturate(frame.RefreshButton)
+		desaturate(frame.SelectAllButton)
+	end
 
-			Recount_ReportWindow.isSkinned = true
-		elseif window:GetName() == "Recount_ConfigWindow" then
-			if Recount_ConfigWindow.isSkinned then return end
+	local function skinConfigFrame(frame)
+		skinFrame(frame)
+		skinLines(frame)
 
-			skinFrame(Recount_ConfigWindow)
+		for _, key in ipairs({"Data", "Appearance", "Window", "ColorOpt"}) do
+			if frame[key] and frame[key].Tab then
+				skinTab(frame[key].Tab)
+			end
+		end
+	end
 
-			S:HandleSliderFrame(Recount_ConfigWindow_Scaling_Slider)
-			S:HandleSliderFrame(Recount_ConfigWindow_RowHeight_Slider)
-			S:HandleSliderFrame(Recount_ConfigWindow_RowSpacing_Slider)
+	local function skinWindow(window)
+		if skinned[window] then return end
+		skinned[window] = true
 
-			Recount_ConfigWindow.isSkinned = true
+		local name = window:GetName()
+		if window == Recount.MainWindow then
+			skinMainFrame(window)
+		elseif window == Recount.DetailWindow then
+			skinDetailFrame(window)
+		elseif window == Recount.GraphWindow then
+			skinGraphFrame(window)
+		elseif name == "Recount_ConfigWindow" then
+			skinConfigFrame(window)
+		elseif window.Title and window.CloseButton then
+			skinFrame(window)
+		end
+	end
+
+	hooksecurefunc(Recount, "AddWindow", function(_, window)
+		skinWindow(window)
+	end)
+
+	for _, name in ipairs({"Recount_MainWindow", "Recount_DetailWindow", "Recount_GraphWindow", "Recount_ConfigWindow", "Recount_ReportWindow", "Recount_DeathGraph"}) do
+		if _G[name] then
+			skinWindow(_G[name])
+		end
+	end
+
+	for _, child in ipairs({UIParent:GetChildren()}) do
+		if child.tracking and child.Graph and child.Title then
+			skinWindow(child)
+		end
+	end
+
+	hooksecurefunc(Recount, "ShowReport", function()
+		if Recount_ReportWindow then
+			skinChildren(Recount_ReportWindow)
 		end
 	end)
 
-	skinMainFrame(Recount.MainWindow)
-	skinFrame(Recount.DetailWindow)
-	skinFrame(Recount.GraphWindow)
+	local function scrollBarShown(name, shown)
+		local bar = _G[name.."ScrollBar"]
+		if not (bar and bar.backdrop) then return end
 
-	S:HandleScrollBar(Recount_MainWindow_ScrollBarScrollBar)
-
-	hooksecurefunc(Recount, "HideScrollbarElements", function(self, name)
-		_G[name.."ScrollBar"].backdrop:Hide()
-		_G[name.."ScrollBar"]:GetThumbTexture().backdrop:Hide()
-	end)
-	hooksecurefunc(Recount, "ShowScrollbarElements", function(self, name)
-		_G[name.."ScrollBar"].backdrop:Show()
-		_G[name.."ScrollBar"]:GetThumbTexture().backdrop:Show()
-	end)
-
-	if Recount.db.profile.MainWindow.ShowScrollbar then
-		Recount:ShowScrollbarElements("Recount_MainWindow_ScrollBar")
-	else
-		Recount:HideScrollbarElements("Recount_MainWindow_ScrollBar")
-	end
-
-	local buttons = {
-		Recount.MainWindow.CloseButton,
-		Recount.MainWindow.RightButton,
-		Recount.MainWindow.LeftButton,
-		Recount.MainWindow.ResetButton,
-		Recount.MainWindow.FileButton,
-		Recount.MainWindow.ConfigButton,
-		Recount.MainWindow.ReportButton,
-		Recount_DetailWindow.LeftButton,
-		Recount_DetailWindow.RightButton,
-		Recount_DetailWindow.ReportButton,
-		Recount_DetailWindow.SummaryButton
-	}
-
-	for _, button in ipairs(buttons) do
-		if button:GetNormalTexture() then
-			button:GetNormalTexture():SetDesaturated(true)
-		end
-		if button:GetPushedTexture() then
-			button:GetPushedTexture():SetDesaturated(true)
-		end
-		if button:GetHighlightTexture() then
-			button:GetHighlightTexture():SetDesaturated(true)
+		bar.backdrop:SetShown(shown)
+		local thumb = bar:GetThumbTexture()
+		if thumb and thumb.backdrop then
+			thumb.backdrop:SetShown(shown)
 		end
 	end
+
+	hooksecurefunc(Recount, "HideScrollbarElements", function(_, name) scrollBarShown(name, false) end)
+	hooksecurefunc(Recount, "ShowScrollbarElements", function(_, name) scrollBarShown(name, true) end)
+
+	scrollBarShown("Recount_MainWindow_ScrollBar", Recount.db.profile.MainWindow.ShowScrollbar)
 
 	local RecountLocale = LibStub("AceLocale-3.0"):GetLocale("Recount")
 	local function resetData(self) Recount:ResetData() self:GetParent():Hide() end

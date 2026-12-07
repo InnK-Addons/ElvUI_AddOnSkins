@@ -96,6 +96,55 @@ S:AddCallbackForAddon("TipTac", "TipTac", function()
 
 		S:SecureHook("GameTooltip_ShowStatusBar", GameTooltip_ShowStatusBar_Skinned)
 	end
+
+	S:SecureHook(TT, "SetStyle", function(_, tip)
+		if TT.db.itemQuality or not TipTac_Config.itemQualityBorder or not (tip and tip.GetItem) then return end
+
+		local _, link = tip:GetItem()
+		local quality = link and select(3, GetItemInfo(link))
+		if quality then
+			local r, g, b = GetItemQualityColor(quality)
+			tip:SetBackdropBorderColor(r, g, b)
+		end
+	end)
+
+	for _, bar in ipairs({GameTooltip:GetChildren()}) do
+		if bar:IsObjectType("StatusBar") and not bar:GetName() and bar.bg and bar.text then
+			bar.bg:Hide()
+			bar:CreateBackdrop()
+		end
+	end
+
+	S:SecureHookScript(GameTooltip, "OnTooltipSetUnit", function(tip)
+		for _, aura in ipairs({tip:GetChildren()}) do
+			if aura.icon and aura.cooldown and aura.border and not aura.isSkinned then
+				aura:SetTemplate()
+				aura.icon:SetInside()
+				S:HandleIcon(aura.icon)
+				S:HandleIconBorder(aura.border, aura)
+				aura.isSkinned = true
+			end
+		end
+	end)
+end)
+
+S:AddCallbackForAddon("TipTacItemRef", "TipTacItemRef", function()
+	if not E.private.addOnSkins.TipTac then return end
+
+	for _, icon in ipairs({ItemRefTooltip:GetRegions()}) do
+		if icon:IsObjectType("Texture") and icon:GetDrawLayer() == "BACKGROUND" and not icon:GetTexture() and floor(icon:GetWidth() + 0.5) == 42 then
+			S:HandleIcon(icon, true)
+			icon:ClearAllPoints()
+			icon:Point("TOPRIGHT", ItemRefTooltip, "TOPLEFT", -3, -1)
+
+			hooksecurefunc(icon, "Show", function(self) self.backdrop:Show() end)
+			hooksecurefunc(icon, "Hide", function(self) self.backdrop:Hide() end)
+			if not icon:IsShown() then
+				icon.backdrop:Hide()
+			end
+			break
+		end
+	end
 end)
 
 S:AddCallbackForAddon("TipTacOptions", "TipTacOptions", function()

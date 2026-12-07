@@ -238,9 +238,9 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 	CliquePulloutTab:GetNormalTexture():SetInside()
 	CliquePulloutTab:GetRegions():Hide()
 
-	local function SkinFrame(frame)
+	local function SkinFrame(frame, template)
 		frame:StripTextures()
-		frame:SetTemplate("Transparent")
+		frame:SetTemplate(template or "Transparent")
 
 		frame.titleBar:StripTextures()
 		frame.titleBar:SetTemplate("Default", true)
@@ -249,11 +249,21 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 		frame.titleBar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
 	end
 
+	local function AnchorTextList()
+		CliqueTextListFrame:ClearAllPoints()
+		if CliqueOptionsFrame:IsShown() then
+			CliqueTextListFrame:SetPoint("TOPLEFT", CliqueOptionsFrame, "BOTTOMLEFT", 0, -1)
+		else
+			CliqueTextListFrame:SetPoint("BOTTOMLEFT", CliqueFrame, "BOTTOMRIGHT", -1, 0)
+		end
+	end
+
 	hooksecurefunc(Clique, "CreateOptionsFrame", function()
 		SkinFrame(CliqueFrame)
 
 		CliqueFrame:SetHeight(425)
-		CliqueFrame:SetPoint("TOPLEFT", SpellBookFrame, "TOPRIGHT", 10, -12)
+		CliqueFrame:ClearAllPoints()
+		CliqueFrame:SetPoint("TOPLEFT", SpellBookFrame, "TOPRIGHT", 40, 0)
 
 		local entry
 
@@ -273,7 +283,7 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 			end)
 			entry:SetScript("OnLeave", function(self)
 				local selected = FauxScrollFrame_GetOffset(CliqueListScroll) + self.id
-				if selected == self.listSelected then
+				if selected == Clique.listSelected then
 					self:SetBackdropBorderColor(1, 1, 1)
 				else
 					self:SetBackdropBorderColor(unpack(E["media"].bordercolor))
@@ -321,7 +331,11 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 
 		SkinFrame(CliqueOptionsFrame)
 		CliqueOptionsFrame:SetHeight(125)
-		CliqueOptionsFrame:SetPoint("TOPLEFT", CliqueFrame, "TOPRIGHT", 0, 0)
+		CliqueOptionsFrame:ClearAllPoints()
+		CliqueOptionsFrame:SetPoint("TOPLEFT", CliqueFrame, "TOPRIGHT", -1, 0)
+		CliqueOptionsFrame:HookScript("OnShow", AnchorTextList)
+		CliqueOptionsFrame:HookScript("OnHide", AnchorTextList)
+		AnchorTextList()
 
 		S:HandleCloseButton(CliqueOptionsButtonClose)
 		CliqueOptionsButtonClose:SetSize(32, 32)
@@ -332,6 +346,13 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 			CliqueOptionsAnyDown.backdrop:Point("TOPLEFT", 6, -4)
 			CliqueOptionsAnyDown.backdrop:Point("BOTTOMRIGHT", -4, 3)
 			CliqueOptionsAnyDown.backdrop:Point("TOPRIGHT", CliqueOptionsAnyDown.name, "TOPLEFT", -3, 0)
+		end
+
+		if CliqueOptionsCompactRaid then
+			S:HandleCheckBox(CliqueOptionsCompactRaid)
+			CliqueOptionsCompactRaid.backdrop:Point("TOPLEFT", 6, -4)
+			CliqueOptionsCompactRaid.backdrop:Point("BOTTOMRIGHT", -4, 3)
+			CliqueOptionsCompactRaid.backdrop:Point("TOPRIGHT", CliqueOptionsCompactRaid.name, "TOPLEFT", -3, 0)
 		end
 
 		S:HandleCheckBox(CliqueOptionsSpecSwitch)
@@ -348,7 +369,7 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 			end
 		end
 
-		SkinFrame(CliqueCustomFrame)
+		SkinFrame(CliqueCustomFrame, "Default")
 
 		S:HandleButton(CliqueCustomButtonBinding)
 		S:HandleButton(CliqueCustomButtonIcon)
@@ -371,7 +392,7 @@ S:AddCallbackForAddon("Clique", "Clique", function()
 		S:HandleButton(CliqueCustomButtonCancel)
 		S:HandleButton(CliqueCustomButtonSave)
 
-		SkinFrame(CliqueIconSelectFrame)
+		SkinFrame(CliqueIconSelectFrame, "Default")
 
 		local button, buttonIcon
 		for i = 1, 20 do

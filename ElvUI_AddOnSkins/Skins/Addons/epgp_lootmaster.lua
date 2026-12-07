@@ -169,8 +169,12 @@ S:AddCallbackForAddon("EPGP_LootMaster_ML", "EPGP_LootMaster_ML", function()
 		self.raidinfoframe.sstScroll.frame:SetTemplate("Default")
 		S:HandleScrollBar(_G[self.raidinfoframe.sstScroll.frame:GetName().."ScrollFrameScrollBar"])
 
-		self.raidinfoframe.tbWhisperFrame:SetBackdrop(nil)
-		S:HandleEditBox(self.raidinfoframe.tbWhisperBox)
+		if self.raidinfoframe.tbWhisperFrame then
+			self.raidinfoframe.tbWhisperFrame:SetBackdrop(nil)
+		end
+		if self.raidinfoframe.tbWhisperBox then
+			S:HandleEditBox(self.raidinfoframe.tbWhisperBox)
+		end
 
 		S:Unhook(LMML, "ShowRaidInfoLookup")
 	end)

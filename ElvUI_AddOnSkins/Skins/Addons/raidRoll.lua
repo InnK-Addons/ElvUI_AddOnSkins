@@ -4,6 +4,21 @@ local AS = E:GetModule("AddOnSkins")
 
 if not AS:IsAddonLODorEnabled("RaidRoll") then return end
 
+local _G = _G
+local unpack = unpack
+
+local function LootIcon_SetBackdrop(self, backdrop)
+	local texture = backdrop and backdrop.bgFile
+	if texture then
+		self.icon:SetTexture(texture)
+		self.icon:Show()
+		self.backdrop:Show()
+	else
+		self.icon:Hide()
+		self.backdrop:Hide()
+	end
+end
+
 -- RaidRoll 4.4.15
 -- https://www.curseforge.com/wow/addons/raid-roll/files/450070
 
@@ -79,6 +94,18 @@ S:AddCallbackForAddon("RaidRoll", "RaidRoll", function()
 		end
 	end
 
+	local TT = E:GetModule("Tooltip")
+	for i = 1, 2 do
+		local tooltip = _G["RR_Compare_Tooltip"..i]
+		if tooltip then
+			TT:SecureHookScript(tooltip, "OnShow", "SetStyle")
+		end
+	end
+
+	if RR_Panel_GuildRankFrame then
+		RR_Panel_GuildRankFrame:SetTemplate("Transparent")
+	end
+
 	if E.private.general.replaceBlizzFonts and GetLocale() ~= "zhCN" then
 		local fontTemplate = RR_Roller1.FontTemplate
 		local function updateFont(self, font, size, flag)
@@ -128,13 +155,31 @@ S:AddCallbackForAddon("RaidRoll_LootTracker", "RaidRoll_LootTracker", function()
 		S:HandleButton(_G["RR_Loot_Announce_3_Button_"..i])
 		S:HandleButton(_G["RR_Loot_RaidRollButton_"..i])
 	end
-	if RR_LOOT_FRAME then
-		for i = 1, RR_LOOT_FRAME:GetNumChildren() do
-			local child = select(i, RR_LOOT_FRAME:GetChildren())
-			if child and child:IsObjectType("Button") and child:GetName() == "Close_Button" then
-				S:HandleCloseButton(child)
-				break
-			end
+	if RR_Loot_Close_Button then
+		S:HandleCloseButton(RR_Loot_Close_Button, RR_LOOT_FRAME)
+	end
+
+	for i = 1, 4 do
+		local button = _G["RR_LootIcon"..i]
+		if button and not button.isSkinned then
+			local backdrop = button:GetBackdrop()
+			button:SetBackdrop(nil)
+			button:CreateBackdrop()
+			button.icon = button:CreateTexture(nil, "ARTWORK")
+			button.icon:SetAllPoints()
+			button.icon:SetTexCoord(unpack(E.TexCoords))
+			button.SetBackdrop = LootIcon_SetBackdrop
+			button:SetBackdrop(backdrop)
+			button.isSkinned = true
+		end
+	end
+
+	for i = 1, 3 do
+		local frame = _G["RR_Msg"..i.."_FRAME"]
+		local editBox = _G["Raid_Roll_SetMsg"..i.."_EditBox"]
+		if frame and editBox then
+			frame:SetBackdrop(nil)
+			S:HandleEditBox(editBox)
 		end
 	end
 end)

@@ -1,5 +1,6 @@
 local E, L, V, P, G = unpack(ElvUI)
 local S = E:GetModule("Skins")
+local TT = E:GetModule("Tooltip")
 local AS = E:GetModule("AddOnSkins")
 
 if not AS:IsAddonLODorEnabled("Altoholic") then return end
@@ -12,29 +13,128 @@ local hooksecurefunc = hooksecurefunc
 
 -- Altoholic 3.3.002b
 
+local function UpdateItemBorder(border)
+	local button = border:GetParent()
+	if border:IsShown() then
+		local r, g, b = border:GetVertexColor()
+		button:SetBackdropBorderColor(r, g, b)
+	else
+		button:SetBackdropBorderColor(unpack(E.media.bordercolor))
+	end
+end
+
+local function HandleItemBorder(button)
+	local border = button and button.border
+	if not border or border.altoSkinned or not button.template then return end
+	border.altoSkinned = true
+
+	border:SetTexture()
+	hooksecurefunc(border, "SetVertexColor", UpdateItemBorder)
+	hooksecurefunc(border, "Show", UpdateItemBorder)
+	hooksecurefunc(border, "Hide", UpdateItemBorder)
+	UpdateItemBorder(border)
+end
+
+local function IconSetInside(icon)
+	icon:SetInside()
+end
+
+local function AltoItem(item)
+	if not item or item.altoSkinned then return end
+	item.altoSkinned = true
+
+	local name = item:GetName()
+	item:SetTemplate()
+	item:StyleButton()
+
+	if item.SetNormalTexture then
+		item:SetNormalTexture("")
+	end
+
+	local icon = _G[name.."IconTexture"]
+	if icon then
+		icon:SetInside()
+		icon:SetTexCoord(unpack(E.TexCoords))
+		hooksecurefunc(icon, "SetAllPoints", IconSetInside)
+	end
+
+	local cooldown = _G[name.."Cooldown"]
+	if cooldown then
+		E:RegisterCooldown(cooldown)
+	end
+
+	HandleItemBorder(item)
+end
+
+local function IconListItem(item)
+	local bg = _G[item:GetName().."_Background"]
+
+	item:SetTemplate()
+	item:StyleButton()
+
+	bg:SetDrawLayer("BORDER")
+	bg:SetInside()
+	bg:SetTexCoord(unpack(E.TexCoords))
+end
+
+local function HandleIconButton(button)
+	S:HandleButton(button)
+
+	local icon = _G[button:GetName().."IconTexture"]
+	icon:SetInside()
+	icon:SetTexCoord(unpack(E.TexCoords))
+end
+
+local function HandleSortButtons(prefix)
+	local i = 1
+	local button = _G[prefix..i]
+	while button do
+		local name = button:GetName()
+		_G[name.."Left"]:SetTexture()
+		_G[name.."Middle"]:SetTexture()
+		_G[name.."Right"]:SetTexture()
+		S:HandleButtonHighlight(button)
+
+		i = i + 1
+		button = _G[prefix..i]
+	end
+end
+
+local function HandleMenuItems(prefix)
+	local i = 1
+	local button = _G[prefix..i]
+	while button do
+		button:StripTextures()
+		S:HandleButtonHighlight(button)
+
+		i = i + 1
+		button = _G[prefix..i]
+	end
+end
+
+local function HandleBorderedList(frame)
+	frame:StripTextures()
+	frame:SetTemplate("Transparent")
+
+	local name = frame:GetName()
+	_G[name.."ScrollFrame"]:StripTextures()
+	S:HandleScrollBar(_G[name.."ScrollFrameScrollBar"])
+end
+
+local function HandleScrollFrame(name)
+	_G[name]:StripTextures()
+	S:HandleScrollBar(_G[name.."ScrollBar"])
+end
+
 S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	if not E.private.addOnSkins.Altoholic then return end
 
-	local function AltoItem(item)
-		local name = item:GetName()
-		item:SetTemplate()
-		item:StyleButton()
+	TT:SecureHookScript(AltoTooltip, "OnShow", "SetStyle")
+	AltoTooltipStatusBar:SetStatusBarTexture(E.media.normTex)
+	E:RegisterStatusBar(AltoTooltipStatusBar)
 
-		item:SetNormalTexture("")
-		_G[name.."IconTexture"]:SetInside()
-		_G[name.."IconTexture"]:SetTexCoord(unpack(E.TexCoords))
-
-		local cooldown = _G[name.."Cooldown"]
-		if cooldown then
-			E:RegisterCooldown(cooldown)
-		end
-	end
-
-	AltoTooltip:HookScript("OnShow", function(self)
-		self:SetTemplate("Transparent", nil, true) --ignore updates
-
-		local r, g, b = self:GetBackdropColor()
-		self:SetBackdropColor(r, g, b, E.db.tooltip.colorAlpha)
+	hooksecurefunc(Altoholic, "CreateButtonBorder", function(_, frame)
+		HandleItemBorder(frame)
 	end)
 
 	AltoholicFrame:StripTextures()
@@ -70,25 +170,11 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 		self.customTexCoord = nil
 	end
 
-	local function ClassesItem_OnShow(self)
-		if self.border:IsShown() then
-			self:SetBackdropBorderColor(self.border:GetVertexColor())
-		else
-			self:SetBackdropBorderColor(unpack(E.media.bordercolor))
-		end
-
-		_G[self:GetName().."IconTexture"]:SetInside()
-
-		self.border:SetTexture("")
-	end
-
 	for i = 1, 10 do
 		local item = _G["AltoholicFrameClassesItem"..i]
 		AltoItem(item)
 
 		hooksecurefunc(_G[item:GetName().."IconTexture"], "SetTexCoord", ClassesItemItemTexure_SetTexCoord)
-
-		item:HookScript("OnShow", ClassesItem_OnShow)
 	end
 
 	AltoMsgBox:SetTemplate("Transparent")
@@ -99,6 +185,8 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 
 	S:HandleEditBox(AltoAccountSharing_AccNameEditBox)
 	S:HandleButton(AltoAccountSharing_InfoButton)
+	S:HandleCheckBox(AltoAccountSharing_UseTarget)
+	S:HandleCheckBox(AltoAccountSharing_UseName)
 	S:HandleEditBox(AltoAccountSharing_AccTargetEditBox)
 	S:HandleButton(AltoAccountSharing_SendButton)
 	S:HandleButton(AltoAccountSharing_CancelButton)
@@ -106,6 +194,32 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	S:HandleCollapseExpandButton(AltoAccountSharing_ToggleAll, "-")
 
 	S:HandleCheckBox(AltoAccountSharing_CheckAll)
+
+	HandleBorderedList(AltoholicFrameAvailableContent)
+
+	for i = 1, 10 do
+		S:HandleCollapseExpandButton(_G["AltoholicFrameAvailableContentEntry"..i.."Collapse"], "-")
+		S:HandleCheckBox(_G["AltoholicFrameAvailableContentEntry"..i.."Check"])
+	end
+
+	HandleBorderedList(AltoholicFrameSharedContent)
+
+	for i = 1, 14 do
+		S:HandleCollapseExpandButton(_G["AltoholicFrameSharedContentEntry"..i.."Collapse"], "-")
+		S:HandleCheckBox(_G["AltoholicFrameSharedContentEntry"..i.."Check"])
+	end
+
+	S:HandleCollapseExpandButton(AltoholicSharedContent_ToggleAll, "-")
+
+	HandleBorderedList(AltoholicFrameSharingClients)
+
+	HandleScrollFrame("AltoholicHelp_ScrollFrame")
+	HandleScrollFrame("AltoholicSupport_ScrollFrame")
+	HandleScrollFrame("AltoholicWhatsNew_ScrollFrame")
+
+	if DataStoreHelp_ScrollFrame then
+		HandleScrollFrame("DataStoreHelp_ScrollFrame")
+	end
 
 	-- AccountSummary
 	AltoholicFrameSummaryScrollFrame:StripTextures()
@@ -129,6 +243,7 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 
 	for i = 1, 7 do
 		AltoItem(_G["AltoholicFrameAuctionsEntry"..i.."Item"])
+		S:HandleButtonHighlight(_G["AltoholicFrameAuctionsEntry"..i.."Highlight"])
 	end
 
 	-- BagUsage
@@ -145,6 +260,45 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 
 	AltoholicFrameCalendarScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicFrameCalendarScrollFrameScrollBar)
+
+	for i = 1, 14 do
+		local bg = _G["AltoholicFrameCalendarEntry"..i.."_Background"]
+		bg:SetTexture(E.media.blankTex)
+		bg:SetVertexColor(1, 1, 1, 0.1)
+	end
+
+	local function SkinDayButton(_, index)
+		local button = _G["AltoCalendarDayButton"..index]
+		if not button then return end
+
+		if not button.altoSkinned then
+			button.altoSkinned = true
+
+			button:Size(50 - E.Border)
+			button:SetTemplate("Default", nil, true)
+			button:SetBackdropColor(0, 0, 0, 0)
+			button:GetNormalTexture():SetInside()
+
+			local highlight = button:GetHighlightTexture()
+			highlight:SetTexture(1, 1, 1, 0.3)
+			highlight:SetInside()
+		end
+
+		if index > 1 then
+			button:ClearAllPoints()
+			if index % 7 == 1 then
+				button:Point("TOPLEFT", _G["AltoCalendarDayButton"..(index - 7)], "BOTTOMLEFT", 0, -E.Border)
+			else
+				button:Point("TOPLEFT", _G["AltoCalendarDayButton"..(index - 1)], "TOPRIGHT", E.Border, 0)
+			end
+		end
+	end
+
+	hooksecurefunc(Altoholic.Calendar.Days, "Init", SkinDayButton)
+
+	for i = 1, 42 do
+		SkinDayButton(nil, i)
+	end
 
 	-- Containers
 	S:HandleDropDownBox(AltoholicFrameContainers_SelectContainerView)
@@ -165,13 +319,11 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	AltoholicFrameCurrenciesScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicFrameCurrenciesScrollFrameScrollBar)
 
---[[
 	for i = 1, 8 do
 		for j = 1, 10 do
-			_G["AltoholicFrameCurrenciesEntry"..i.."Item"..j]
+			IconListItem(_G["AltoholicFrameCurrenciesEntry"..i.."Item"..j])
 		end
 	end
-]]
 
 	-- Equipment
 	AltoholicFrameEquipmentScrollFrame:StripTextures()
@@ -225,6 +377,7 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 
 	for i = 1, 7 do
 		AltoItem(_G["AltoholicFrameMailEntry"..i.."Item"])
+		S:HandleButtonHighlight(_G["AltoholicFrameMailEntry"..i.."Highlight"])
 	end
 
 	-- Pets
@@ -251,6 +404,12 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	AltoholicFramePetsAllInOneScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicFramePetsAllInOneScrollFrameScrollBar)
 
+	for i = 1, 8 do
+		for j = 1, 10 do
+			IconListItem(_G["AltoholicFramePetsAllInOneEntry"..i.."Item"..j])
+		end
+	end
+
 	-- Quests
 	AltoholicFrameQuestsScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicFrameQuestsScrollFrameScrollBar)
@@ -264,6 +423,12 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	S:HandleDropDownBox(AltoholicFrameRecipesInfo_SelectColor)
 	S:HandleDropDownBox(AltoholicFrameRecipesInfo_SelectSubclass)
 	S:HandleDropDownBox(AltoholicFrameRecipesInfo_SelectInvSlot)
+
+	local linkButton = AltoholicFrameRecipesInfo_LinkButton
+	linkButton:GetNormalTexture():SetTexCoord(6 / 32, 24 / 32, 12 / 32, 24 / 32)
+	linkButton:GetHighlightTexture():Kill()
+	linkButton:CreateBackdrop()
+	linkButton:Size(19, 14)
 
 	AltoholicFrameRecipesScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicFrameRecipesScrollFrameScrollBar)
@@ -284,15 +449,7 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 
 	for i = 1, 8 do
 		for j = 1, 10 do
-			local item = _G["AltoholicFrameReputationsEntry"..i.."Item"..j]
-			local bg = _G["AltoholicFrameReputationsEntry"..i.."Item"..j.."_Background"]
-
-			item:SetTemplate()
-			item:StyleButton()
-
-			bg:SetDrawLayer("BORDER")
-			bg:SetInside()
-			bg:SetTexCoord(unpack(E.TexCoords))
+			IconListItem(_G["AltoholicFrameReputationsEntry"..i.."Item"..j])
 		end
 	end
 
@@ -301,8 +458,8 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	S:HandleScrollBar(AltoholicFrameSearchScrollFrameScrollBar)
 
 	for i = 1, 7 do
-		E:RegisterCooldown(_G["AltoholicFrameSearchEntry"..i.."Cooldown"])
 		AltoItem(_G["AltoholicFrameSearchEntry"..i.."Item"])
+		S:HandleButtonHighlight(_G["AltoholicFrameSearchEntry"..i.."Highlight"])
 	end
 
 	-- Skills
@@ -317,28 +474,22 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	S:HandleDropDownBox(AltoholicTabCharacters_SelectRealm)
 	S:HandleDropDownBox(AltoholicTabCharacters_SelectChar)
 
-	local tabCharacters = {"_Bags", "_Equipment", "_Quests", "_Talents", "_Auctions", "_Bids", "_Mails", "_Pets", "_Mounts", "_Factions", "_Tokens", "_Cooking", "_FirstAid", "_Prof1", "_Prof2"}
+	local tabCharacters = {"_Bags", "_Equipment", "_Quests", "_Talents", "_Auctions", "_Bids", "_Mails", "_Pets", "_Mounts", "_Factions", "_Tokens", "_Cooking", "_FirstAid", "_Prof1", "_Prof2", "_Prof3", "_Prof4"}
 	for _, tab in pairs(tabCharacters) do
 		AltoItem(_G["AltoholicTabCharacters"..tab])
 	end
 
-	for i = 1, 4 do
-		_G["AltoholicTabCharacters_Sort"..i]:StripTextures()
-	end
+	HandleSortButtons("AltoholicTabCharacters_Sort")
 
 	-- TabGuildBank
 	S:HandleDropDownBox(AltoholicTabGuildBank_SelectGuild)
 	S:HandleButton(AltoholicTabGuildBank_DeleteGuildButton)
 	S:HandleCheckBox(AltoholicTabGuildBank_HideInTooltip)
 
-	for i = 1, 6 do
-		_G["AltoholicTabGuildBankMenuItem"..i]:StripTextures()
-	end
+	HandleMenuItems("AltoholicTabGuildBankMenuItem")
 
 	-- TabSearch
-	for i = 1, 15 do
-		_G["AltoholicTabSearchMenuItem"..i]:StripTextures()
-	end
+	HandleMenuItems("AltoholicTabSearchMenuItem")
 
 	AltoholicSearchMenuScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicSearchMenuScrollFrameScrollBar)
@@ -348,24 +499,23 @@ S:AddCallbackForAddon("Altoholic", "Altoholic", function()
 	S:HandleDropDownBox(AltoholicTabSearch_SelectSlot, 140)
 	S:HandleDropDownBox(AltoholicTabSearch_SelectLocation, 200)
 
-	for i = 1, 8 do
-		_G["AltoholicTabSearch_Sort"..i]:StripTextures()
-	end
+	HandleSortButtons("AltoholicTabSearch_Sort")
 
 	-- TabSummary
-	for i = 1, 8 do
-		_G["AltoholicTabSummaryMenuItem"..i]:StripTextures()
-		_G["AltoholicTabSummary_Sort"..i]:StripTextures()
-	end
+	HandleMenuItems("AltoholicTabSummaryMenuItem")
+	HandleSortButtons("AltoholicTabSummary_Sort")
 
 	S:HandleCollapseExpandButton(AltoholicTabSummaryToggleView, "-")
 
 	S:HandleDropDownBox(AltoholicTabSummary_SelectLocation, 200)
-	S:HandleButton(AltoholicTabSummary_OptionsDataStore)
-	S:HandleButton(AltoholicTabSummary_Options)
-	S:HandleButton(AltoholicTabSummary_RequestSharing)
+	HandleIconButton(AltoholicTabSummary_OptionsDataStore)
+	HandleIconButton(AltoholicTabSummary_Options)
+	HandleIconButton(AltoholicTabSummary_RequestSharing)
 
 	-- Telents
+	S:HandleCheckBox(AltoholicFrameTalents_Primary)
+	S:HandleCheckBox(AltoholicFrameTalents_Secondary)
+
 	for i = 1, 3 do
 		AltoItem(_G["AltoholicFrameTalents_SpecIcon"..i])
 	end
@@ -385,17 +535,11 @@ S:AddCallbackForAddon("Altoholic_Achievements", "Altoholic_Achievements", functi
 
 	for i = 1, 8 do
 		for j = 1, 10 do
-			_G["AltoholicFrameAchievementsEntry"..i.."Item"..j]:SetTemplate()
-			_G["AltoholicFrameAchievementsEntry"..i.."Item"..j]:StyleButton()
-			_G["AltoholicFrameAchievementsEntry"..i.."Item"..j.."_Background"]:SetDrawLayer("BORDER")
-			_G["AltoholicFrameAchievementsEntry"..i.."Item"..j.."_Background"]:SetInside()
-			_G["AltoholicFrameAchievementsEntry"..i.."Item"..j.."_Background"]:SetTexCoord(unpack(E.TexCoords))
+			IconListItem(_G["AltoholicFrameAchievementsEntry"..i.."Item"..j])
 		end
 	end
 
-	for i = 1, 15 do
-		_G["AltoholicTabAchievementsMenuItem"..i]:StripTextures()
-	end
+	HandleMenuItems("AltoholicTabAchievementsMenuItem")
 
 	AltoholicAchievementsMenuScrollFrame:StripTextures()
 	S:HandleScrollBar(AltoholicAchievementsMenuScrollFrameScrollBar)

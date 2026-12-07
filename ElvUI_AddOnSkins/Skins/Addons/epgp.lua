@@ -141,6 +141,12 @@ S:AddCallbackForAddon("epgp", "epgp", function()
 
 		for _, row in ipairs(tabl.rowFrame.rows) do
 			row.check:SetDrawLayer("BORDER")
+
+			local highlight = row:GetHighlightTexture()
+			if highlight then
+				highlight:SetTexture(E.Media.Textures.Highlight)
+				highlight:SetVertexColor(1, 1, 1, 0.35)
+			end
 		end
 
 		if EPGPStandingsSearch then
@@ -214,6 +220,7 @@ S:AddCallbackForAddon("epgp", "epgp", function()
 		-- Second Side Frame
 		EPGPSideFrame2:EnableMouse(true)
 		EPGPSideFrame2:SetTemplate("Transparent")
+		EPGPSideFrame2:Width(250)
 		EPGPSideFrame2:Point("BOTTOMLEFT", EPGPFrame, "BOTTOMRIGHT", -33, 76)
 
 		S:HandleCloseButton(EPGPSideFrame2:GetChildren(), EPGPSideFrame2)
@@ -251,6 +258,7 @@ S:AddCallbackForAddon("epgp", "epgp", function()
 		if EPGPSideFrame3 then
 			EPGPSideFrame3:EnableMouse(true)
 			EPGPSideFrame3:SetTemplate("Transparent")
+			EPGPSideFrame3:Width(250)
 			EPGPSideFrame3:Point("BOTTOMLEFT", EPGPFrame, "BOTTOMRIGHT", -33, 76)
 
 			S:HandleCloseButton(EPGPSideFrame3:GetChildren(), EPGPSideFrame3)
