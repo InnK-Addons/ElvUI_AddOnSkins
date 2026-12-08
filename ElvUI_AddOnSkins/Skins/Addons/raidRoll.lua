@@ -19,10 +19,23 @@ local function LootIcon_SetBackdrop(self, backdrop)
 	end
 end
 
+local function AfterSetup(readyFrame, func)
+	return function()
+		if _G[readyFrame] or not _G.RR_SetupVariables then return func() end
+
+		local done
+		hooksecurefunc("RR_SetupVariables", function()
+			if done or not _G[readyFrame] then return end
+			done = true
+			E:CallLoadFunc(func)
+		end)
+	end
+end
+
 -- RaidRoll 4.4.15
 -- https://www.curseforge.com/wow/addons/raid-roll/files/450070
 
-S:AddCallbackForAddon("RaidRoll", "RaidRoll", function()
+S:AddCallbackForAddon("RaidRoll", "RaidRoll", AfterSetup("RaidRoll_AnnounceWinnerButton", function()
 	if not E.private.addOnSkins.RaidRoll then return end
 
 	RR_RollFrame:SetTemplate("Transparent")
@@ -120,9 +133,9 @@ S:AddCallbackForAddon("RaidRoll", "RaidRoll", function()
 			end
 		end
 	end
-end)
+end))
 
-S:AddCallbackForAddon("RaidRoll_LootTracker", "RaidRoll_LootTracker", function()
+S:AddCallbackForAddon("RaidRoll_LootTracker", "RaidRoll_LootTracker", AfterSetup("RaidRoll_Loot_Slider_ID", function()
 	if not E.private.addOnSkins.RaidRoll then return end
 	if RR_LOOT_FRAME then
 		RR_LOOT_FRAME:SetTemplate("Transparent")
@@ -182,4 +195,4 @@ S:AddCallbackForAddon("RaidRoll_LootTracker", "RaidRoll_LootTracker", function()
 			S:HandleEditBox(editBox)
 		end
 	end
-end)
+end))
