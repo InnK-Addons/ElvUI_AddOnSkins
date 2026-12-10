@@ -359,7 +359,31 @@ if AS:IsAddonLODorEnabled("Omen") then
 			self.omenHooked = true
 		end
 
+		if not parent.omenSizeHooked then
+			parent:HookScript("OnSizeChanged", function(frame)
+				if EMB.omenFitQueued then return end
+				EMB.omenFitQueued = true
+				E:Delay(0, function()
+					EMB.omenFitQueued = nil
+					if Omen.Anchor:GetParent() == frame then
+						EMB:FitOmen()
+					end
+				end)
+			end)
+			parent.omenSizeHooked = true
+		end
+
 		Omen:UpdateBackdrop()
+		self:FitOmen()
+	end
+
+	-- Omen sizes bars and columns by the anchor's explicit width, which stays at its standalone size after SetInside.
+	function EMB:FitOmen()
+		local parent = Omen.Anchor:GetParent()
+		Omen.Anchor:SetWidth(parent:GetWidth())
+		Omen.Anchor:SetHeight(parent:GetHeight())
+		Omen:ResizeBars()
+		Omen:ReAnchorLabels()
 	end
 end
 
