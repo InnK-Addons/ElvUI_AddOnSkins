@@ -76,15 +76,26 @@ S:AddCallbackForAddon("AdiBags", "AdiBags", function()
 
 	local function FixBorder(frame)
 		if not frame or not frame.GetBackdrop then return end
-		local scale = AdiBags.db.profile and AdiBags.db.profile.scale or 1
-		local mult = (E.mult / scale)
-
-		if scale < 1 then
-			mult = mult + (mult * 0.05)
+		local item = frame._elvSkinned and frame.IconTexture
+		local mult
+		if item and E.PixelSize then
+			mult = E:PixelSize(1, frame)
+		else
+			local scale = AdiBags.db.profile and AdiBags.db.profile.scale or 1
+			mult = E.mult / scale
+			if not item and scale < 1 then
+				mult = mult + (mult * 0.05)
+			end
 		end
 
 		if frame.SkinMult == mult then return end
 		frame.SkinMult = mult
+
+		if item then
+			local inset = E.Border * mult
+			item:SetInside(frame, inset, inset, nil, true)
+			frame.IconQuestTexture:SetInside(frame, inset, inset, nil, true)
+		end
 
 		local target = frame.backdrop or frame
 		local backdrop = target:GetBackdrop()
@@ -98,7 +109,7 @@ S:AddCallbackForAddon("AdiBags", "AdiBags", function()
 		end
 
 		if target.iborder then
-			target.iborder:SetInside(target, mult, mult)
+			target.iborder:SetInside(target, mult, mult, nil, frame._elvSkinned)
 			local ibackdrop = target.iborder:GetBackdrop()
 			if ibackdrop then
 				ibackdrop.edgeSize = mult
@@ -112,7 +123,7 @@ S:AddCallbackForAddon("AdiBags", "AdiBags", function()
 		end
 
 		if target.oborder then
-			target.oborder:SetOutside(target, mult, mult)
+			target.oborder:SetOutside(target, mult, mult, nil, frame._elvSkinned)
 			local obackdrop = target.oborder:GetBackdrop()
 			if obackdrop then
 				obackdrop.edgeSize = mult
@@ -139,15 +150,22 @@ S:AddCallbackForAddon("AdiBags", "AdiBags", function()
 	local function RegisterFrame(frame)
 		if not frame then return end
 		skinnedFrames[frame] = true
+		if frame._elvSkinned then
+			frame:HookScript("OnShow", FixBorder)
+		end
 		FixBorder(frame)
 	end
 
-
-	hooksecurefunc(AdiBags, "LayoutBags", function()
+	local function RefreshBorders()
 		for frame in pairs(skinnedFrames) do
 			FixBorder(frame)
 		end
-	end)
+	end
+
+	hooksecurefunc(AdiBags, "LayoutBags", RefreshBorders)
+	if E.UpdateFrameTemplates then
+		hooksecurefunc(E, "UpdateFrameTemplates", RefreshBorders)
+	end
 
 	local B = E:GetModule("Bags", true)
 	if B then
@@ -483,11 +501,12 @@ S:AddCallbackForAddon("AdiBags", "AdiBags", function()
 		self:SetTemplate("Default", true)
 		self:StyleButton()
 
-		self.IconTexture:SetInside()
+		if self.hover then self.hover:SetInside(self.IconTexture, 0, 0) end
+		if self.pushed then self.pushed:SetInside(self.IconTexture, 0, 0) end
+		if self.Cooldown then self.Cooldown:SetInside(self.IconTexture, 0, 0) end
 		self.IconTexture:SetTexCoord(unpack(E.TexCoords))
 		self.IconTexture.SetTexCoord = E.noop
 
-		self.IconQuestTexture:SetInside()
 		self.IconQuestTexture:SetTexture(E.Media.Textures.BagQuestIcon)
 		self.IconQuestTexture:SetTexCoord(unpack(E.TexCoords))
 		self.IconQuestTexture.SetTexCoord = E.noop
@@ -541,16 +560,14 @@ S:AddCallbackForAddon("AdiBags", "AdiBags", function()
 				if region.GetDrawLayer and region:GetDrawLayer() == "HIGHLIGHT" then
 					region:SetTexture(1, 1, 1, 0.3)
 					region:SetBlendMode("BLEND")
-					region:SetInside()
+					region:SetInside(self.IconTexture, 0, 0)
 				end
 			end
 
 			self.IconTexture:SetDrawLayer("BORDER")
-			self.IconTexture:SetInside()
 			self.IconTexture:SetTexCoord(unpack(E.TexCoords))
 			self.IconTexture.SetTexCoord = E.noop
 
-			self.IconQuestTexture:SetInside()
 			self.IconQuestTexture:SetTexCoord(unpack(E.TexCoords))
 			self.IconQuestTexture.SetTexCoord = E.noop
 			self.IconQuestTexture.parent = self
