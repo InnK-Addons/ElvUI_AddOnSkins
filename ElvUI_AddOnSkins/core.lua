@@ -411,78 +411,38 @@ local function getOptions()
 						get = function(info) return E.db.addOnSkins[info[#info]] end,
 						set = function(info, value)
 							E.db.addOnSkins[info[#info]] = value
-							if DBM.ReleaseRevision >= 20220631000000 then -- 9.2.14
-								DBT:ApplyStyle()
-								DBTST:ApplyStyle()
-							else
-								DBM.Bars:ApplyStyle()
-							end
-							DBM.BossHealth:UpdateSettings()
+							if DBT then DBT:ApplyStyle() end
+							if DBTST then DBTST:ApplyStyle() end
 						end,
-						disabled = function() return not AS:IsAddonLODorEnabled("DBM-Core") end,
+						disabled = function() return not DBM or not E.private.addOnSkins.DBM end,
 						args = {
-							dbmBarHeight = {
-								order = 1,
-								type = "range",
-								min = 6, max = 60, step = 1,
-								name = "Bar Height",
-								hidden = function() return DBM.ReleaseRevision > 7000 end
-							},
 							dbmBarTextYOffset = {
-								order = 2,
+								order = 1,
 								type = "range",
 								min = -5, max = 10, step = 1,
 								name = L["Bar Text Y-Offset"],
 								disabled = function() return not E.db.addOnSkins.DBMSkinHalf end
 							},
-							dbmFont = {
-								order = 3,
-								type = "select",
-								dialogControl = "LSM30_Font",
-								name = L["Font"],
-								values = AceGUIWidgetLSMlists.font,
-								hidden = function() return DBM.ReleaseRevision > 7000 end
-							},
-							dbmFontSize = {
-								order = 4,
-								type = "range",
-								min = 6, max = 22, step = 1,
-								name = L["Font Size"],
-								hidden = function() return DBM.ReleaseRevision > 7000 end
-							},
-							dbmFontOutline = {
-								order = 5,
-								type = "select",
-								name = L["Font Outline"],
-								values = {
-									["NONE"] = L["None"],
-									["OUTLINE"] = "OUTLINE",
-									["MONOCHROMEOUTLINE"] = "MONOCROMEOUTLINE",
-									["THICKOUTLINE"] = "THICKOUTLINE"
-								},
-								hidden = function() return DBM.ReleaseRevision > 7000 end
-							},
 							dbmIconSize = {
-								order = 6,
+								order = 2,
 								type = "range",
 								min = 0.1, max = 2, step = 0.1,
-								name = L["Icon Size"],
+								name = L["Icon Size"]
 							},
 							dbmIconXOffset = {
-								order = 7,
+								order = 3,
 								type = "range",
 								min = -10, max = 10, step = 1,
-								name = L["Icon X-Offset"],
-								set = function(info, value) E.db.addOnSkins[info[#info]] = value E:StaticPopup_Show("PRIVATE_RL") end -- dbm skin should probably be recoded to avoid a UI reload for this option to apply.
+								name = L["Icon X-Offset"]
 							},
 							dbmTemplate = {
-								order = 8,
+								order = 4,
 								type = "select",
 								name = L["Template"],
 								values = backdropValues
 							},
 							DBMSkinHalf = {
-								order = 9,
+								order = 5,
 								type = "toggle",
 								name = L["DBM Half-bar Skin"]
 							}

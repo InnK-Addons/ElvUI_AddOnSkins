@@ -31,7 +31,7 @@ ElvUI_AddOnSkins is a plugin for [ElvUI](https://github.com/ElvUI-WotLK/ElvUI) w
 1. ChocolateBar
 1. CLCRet
 1. Clique
-1. DBM - Deadly Boss Mods
+1. DBM - Deadly Boss Mods 10 for Sirus
 1. Doom_CooldownPulse
 1. ElvinCDs
 1. EPGP
