@@ -11,7 +11,8 @@ local max = math.max
 
 local function styleIcon(icon, frame, left, size, db)
 	if not icon.backdrop then
-		icon:CreateBackdrop()
+		icon:CreateBackdrop(nil, nil, true)
+		icon.backdrop:SetBackdropColor(0, 0, 0, 0)
 		icon:SetTexCoord(unpack(E.TexCoords))
 	end
 
@@ -186,9 +187,11 @@ local function skinControls(parent)
 			S:HandleButton(child)
 		elseif kind == "checkbutton" and not child.isSkinned then
 			S:HandleCheckBox(child)
+			S:MoveBackdropFillToFrame(child)
 			skinControls(child)
 		elseif kind == "textbox" then
 			S:HandleEditBox(child)
+			if child.backdrop then S:MoveBackdropFillToFrame(child) end
 		elseif kind == "slider" and not child.template then
 			S:HandleSliderFrame(child)
 		elseif kind == "dropdown" and not child.backdrop then
@@ -197,15 +200,16 @@ local function skinControls(parent)
 			child:CreateBackdrop()
 			child.backdrop:Point("TOPLEFT", 20, -3)
 			child.backdrop:Point("BOTTOMRIGHT", button, "BOTTOMRIGHT", 2, -2)
+			S:MoveBackdropFillToFrame(child)
 			S:HandleNextPrevButton(button, "down")
 		end
 	end
 end
 
-local function skinList(list)
+local function skinList(list, template)
 	local track = _G[list:GetName() .. "List"]
 	local scroll = _G[track:GetName() .. "ScrollBar"]
-	list:SetTemplate("Transparent")
+	list:SetTemplate(template)
 	track:SetBackdrop(nil)
 	S:HandleScrollBar(scroll)
 	scroll:ClearAllPoints()
@@ -235,8 +239,8 @@ S:AddCallbackForAddon("DBM-GUI", "DBM-GUI", function()
 
 	S:HandleButton(DBM_GUI_OptionsFrameOkay)
 	S:HandleButton(DBM_GUI_OptionsFrameWebsiteButton)
-	skinList(DBM_GUI_OptionsFrameList)
-	skinList(DBM_GUI_DropDown)
+	skinList(DBM_GUI_OptionsFrameList, "Transparent")
+	skinList(DBM_GUI_DropDown, "Default")
 	for _, button in ipairs(DBM_GUI_OptionsFrameList.buttons) do
 		S:HandleCollapseTexture(button.toggle, true)
 	end
