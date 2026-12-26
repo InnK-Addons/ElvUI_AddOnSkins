@@ -182,7 +182,7 @@ local function skinControls(parent)
 					S:HandleCollapseTexture(button.toggle, true)
 				end
 			end
-			skinControls(child)
+			if not child.isStats then skinControls(child) end
 		elseif kind == "button" then
 			S:HandleButton(child)
 		elseif kind == "checkbutton" and not child.isSkinned then
